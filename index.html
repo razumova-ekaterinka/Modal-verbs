@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎓 Modal Verbs — Интерактивный справочник 6 класс</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/nunito@5.0.0/index.css">
+<style>
+*{font-family:'Nunito',system-ui,sans-serif;box-sizing:border-box}
+html,body{margin:0;padding:0;height:100vh;overflow:hidden;background:linear-gradient(135deg,#e0f2fe 0%,#fef3c7 50%,#fce7f3 100%)}
+.app{height:100vh;display:flex;flex-direction:column}
+.header{background:linear-gradient(90deg,#6366f1,#ec4899);color:#fff;padding:12px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 4px 20px rgba(99,102,241,.3);z-index:10}
+.header h1{font-size:22px;font-weight:800;margin:0;letter-spacing:.5px}
+.main{flex:1;display:flex;overflow:hidden;min-height:0}
+.tabs{width:220px;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);padding:16px 12px;overflow-y:auto;border-right:3px solid rgba(99,102,241,.2);display:flex;flex-direction:column;gap:8px}
+.tab-btn{padding:12px 14px;border:none;border-radius:16px;background:#fff;color:#4b5563;font-size:15px;font-weight:700;cursor:pointer;text-align:left;transition:all .25s;box-shadow:0 2px 6px rgba(0,0,0,.06);display:flex;align-items:center;gap:10px}
+.tab-btn:hover{transform:translateX(4px);background:#eef2ff;color:#6366f1}
+.tab-btn.active{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;box-shadow:0 4px 14px rgba(99,102,241,.4)}
+.tab-btn .emoji{font-size:20px}
+.content{flex:1;padding:20px 24px;overflow-y:auto;position:relative}
+.panel{display:none;animation:fadeIn .4s ease}
+.panel.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes confetti{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(100vh) rotate(720deg)}}
+.card{background:#fff;border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 6px 20px rgba(0,0,0,.08);border:3px solid transparent;transition:all .3s}
+.card:hover{border-color:#a5b4fc;transform:translateY(-2px)}
+.formula{background:linear-gradient(135deg,#fef3c7,#fde68a);border:4px dashed #f59e0b;border-radius:20px;padding:20px;text-align:center;font-size:20px;font-weight:800;color:#92400e;margin:16px 0;box-shadow:0 6px 18px rgba(245,158,11,.25);letter-spacing:.5px;line-height:1.5}
+.example{background:linear-gradient(135deg,#dbeafe,#bfdbfe);border-left:6px solid #3b82f6;border-radius:14px;padding:14px 18px;margin:10px 0;font-size:18px;color:#1e3a8a;font-weight:600}
+.example .ru{font-size:15px;color:#4b5563;font-weight:500;margin-top:4px}
+.example.neg{background:linear-gradient(135deg,#fee2e2,#fecaca);border-left-color:#ef4444;color:#7f1d1d}
+.example.neg .ru{color:#6b7280}
+.btn{padding:12px 24px;border:none;border-radius:16px;font-size:16px;font-weight:700;cursor:pointer;transition:all .25s;box-shadow:0 4px 12px rgba(0,0,0,.15);display:inline-flex;align-items:center;gap:8px}
+.btn-primary{background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(99,102,241,.4)}
+.quiz-card{background:#fff;border-radius:24px;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.12);border:4px solid #c7d2fe;max-width:700px;margin:0 auto;animation:popIn .4s ease}
+.quiz-img{width:100%;max-height:220px;object-fit:contain;border-radius:16px;margin-bottom:16px;background:#f3f4f6}
+.quiz-sentence{font-size:22px;font-weight:700;color:#1f2937;text-align:center;margin:16px 0;line-height:1.4}
+.quiz-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.quiz-opt{padding:14px;border:3px solid #e5e7eb;border-radius:14px;background:#f9fafb;font-size:18px;font-weight:700;cursor:pointer;transition:all .2s;text-align:center}
+.quiz-opt:hover{border-color:#6366f1;background:#eef2ff;transform:scale(1.03)}
+.quiz-opt.correct{background:linear-gradient(135deg,#86efac,#4ade80);border-color:#16a34a;color:#fff;animation:bounce .5s}
+.quiz-opt.wrong{background:linear-gradient(135deg,#fca5a5,#f87171);border-color:#dc2626;color:#fff;animation:shake .4s}
+.quiz-opt:disabled{cursor:not-allowed;opacity:.85}
+.progress-bar{height:10px;background:#e5e7eb;border-radius:10px;overflow:hidden;margin:12px 0}
+.progress-fill{height:100%;background:linear-gradient(90deg,#6366f1,#ec4899);transition:width .4s;border-radius:10px}
+.score-panel{background:linear-gradient(135deg,#1e1b4b,#312e81);color:#fff;border-radius:20px;padding:16px;margin-top:16px;box-shadow:0 6px 20px rgba(30,27,75,.3)}
+.score-panel h3{margin:0 0 10px;font-size:18px}
+.score-row{display:flex;justify-content:space-between;padding:6px 0;font-size:15px;border-bottom:1px solid rgba(255,255,255,.1)}
+.score-row:last-child{border:none}
+.score-total{font-size:28px;font-weight:800;text-align:center;margin-top:10px;background:linear-gradient(90deg,#fbbf24,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.game-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.match-item{padding:14px;border-radius:14px;background:#fff;border:3px solid #e5e7eb;font-size:16px;font-weight:700;cursor:pointer;transition:all .2s;text-align:center}
+.match-item:hover{border-color:#6366f1;transform:scale(1.03)}
+.match-item.selected{background:linear-gradient(135deg,#c7d2fe,#a5b4fc);border-color:#6366f1;color:#1e1b4b}
+.match-item.matched{background:linear-gradient(135deg,#86efac,#4ade80);border-color:#16a34a;color:#fff;cursor:default}
+.text-area{width:100%;min-height:100px;padding:14px;border:3px solid #e5e7eb;border-radius:14px;font-size:16px;font-family:inherit;resize:vertical;transition:border .2s}
+.text-area:focus{outline:none;border-color:#6366f1}
+.feedback{padding:12px 18px;border-radius:14px;margin-top:12px;font-size:16px;font-weight:700;animation:popIn .3s}
+.feedback.ok{background:#dcfce7;color:#166534;border:2px solid #86efac}
+.feedback.err{background:#fee2e2;color:#991b1b;border:2px solid #fca5a5}
+.feedback.warn{background:#fef3c7;color:#92400e;border:2px solid #fde68a}
+.explanation-box{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #86efac;border-radius:12px;padding:14px;margin-top:12px;font-size:15px;color:#166534;animation:popIn .3s ease;line-height:1.4}
+.explanation-box.error{background:linear-gradient(135deg,#fef2f2,#fee2e2);border-color:#fca5a5;color:#991b1b}
+.hero-img{max-width:280px;max-height:280px;object-fit:contain;border-radius:20px}
+.side-img{max-width:180px;max-height:180px;object-fit:contain;border-radius:16px}
+.compare-box{background:linear-gradient(135deg,#f3e8ff,#e9d5ff);border:3px solid #a855f7;border-radius:18px;padding:18px;margin:14px 0}
+.compare-box h4{margin:0 0 10px;font-size:20px;color:#6b21a8}
+.compare-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.compare-item{background:#fff;border-radius:12px;padding:12px;border:2px solid #e9d5ff}
+.compare-item b{color:#7c3aed;font-size:18px}
+.confetti-piece{position:fixed;width:10px;height:10px;top:-20px;animation:confetti 3s linear forwards;z-index:200}
+@media(max-width:768px){.tabs{width:100%;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:none;border-bottom:3px solid rgba(99,102,241,.2);padding:8px}.tab-btn{white-space:nowrap;font-size:13px;padding:10px}.quiz-options{grid-template-columns:1fr}.game-grid{grid-template-columns:1fr}.compare-row{grid-template-columns:1fr}.hero-img,.side-img{max-width:150px;max-height:150px}.formula{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>🎓 Modal Verbs — Волшебные глаголы!</h1>
+    <div style="display:flex;gap:12px;align-items:center">
+      <span id="soundToggle" style="cursor:pointer;font-size:24px" title="Звук вкл/выкл">🔊</span>
+      <span style="font-size:14px;font-weight:700">6 класс • ВПР</span>
+    </div>
+  </div>
+  <div class="main">
+    <div class="tabs" id="tabs"></div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<script>
+const IMG={
+  hero:'https://image.qwenlm.ai/public_source/90edc7af-641c-4be3-842d-168ecf3bfb3f/14b180c90-34d7-4c00-973e-4055c668eb28.png',
+  can:'https://image.qwenlm.ai/public_source/90edc7af-641c-4be3-842d-168ecf3bfb3f/1ffd60d11-0ccf-4b92-a611-4cbe00492e89.png',
+  must:'https://image.qwenlm.ai/public_source/90edc7af-641c-4be3-842d-168ecf3bfb3f/1c405a0ae-9689-426b-807e-71b0a74b0c81.png',
+  should:'https://image.qwenlm.ai/public_source/90edc7af-641c-4be3-842d-168ecf3bfb3f/1d59e2066-cc36-432f-9840-a76b9bf91b06.png',
+  may:'https://image.qwenlm.ai/public_source/90edc7af-641c-4be3-842d-168ecf3bfb3f/145bef38c-7b67-486b-bf54-97aaab1587dd.png',
+  need:'https://image.qwenlm.ai/public_source/90edc7af-641c-4be3-842d-168ecf3bfb3f/16afe823a-d373-4635-83ac-47eb106f4910.png',
+  game1:'https://image.qwenlm.ai/public_source/90edc7af-641c-4be3-842d-168ecf3bfb3f/19bfa0911-a6b1-4423-8875-28396ff9c588.png',
+  game2:'https://image.qwenlm.ai/public_source/90edc7af-641c-4be3-842d-168ecf3bfb3f/18a1f1948-b8de-4220-afa7-e578c6f5d5a3.png',
+  game3:'https://image.qwenlm.ai/public_source/90edc7af-641c-4be3-842d-168ecf3bfb3f/1b64f3f75-d502-4426-bc5d-976e9779b3ce.png',
+  final:'https://image.qwenlm.ai/public_source/90edc7af-641c-4be3-842d-168ecf3bfb3f/1a1434dd7-4b9a-448f-88b0-65da2492f21c.png'
+};
+
+let soundOn=true;
+let synth,memSynth;
+async function initAudio(){
+  if(synth)return;
+  await Tone.start();
+  synth=new Tone.PolySynth(Tone.Synth).toDestination();
+  synth.volume.value=-10;
+  memSynth=new Tone.MembraneSynth().toDestination();
+  memSynth.volume.value=-12;
+}
+function playOk(){if(!soundOn)return;initAudio().then(()=>{synth.triggerAttackRelease(["C5","E5","G5"],"8n")})}
+function playWrong(){if(!soundOn)return;initAudio().then(()=>{memSynth.triggerAttackRelease("A2","8n")})}
+function playClick(){if(!soundOn)return;initAudio().then(()=>{synth.triggerAttackRelease("G4","32n")})}
+function playWin(){if(!soundOn)return;initAudio().then(()=>{synth.triggerAttackRelease(["C4","E4","G4","C5"],"4n")})}
+document.getElementById('soundToggle').onclick=()=>{soundOn=!soundOn;document.getElementById('soundToggle').textContent=soundOn?'🔊':'🔇'};
+
+const state={
+  currentTab:'home',
+  scores:{k1:0,k2:0,k3:0,k4:0,max:{k1:10,k2:50,k3:30,k4:20}},
+  quizProgress:{},
+  games:{matchDone:false,mcDone:false,writeDone:false}
+};
+
+const topics=[
+  {id:'home',emoji:'',title:'Главная',color:'#6366f1'},
+  {id:'can',emoji:'💪',title:'CAN / CAN\'T',color:'#3b82f6'},
+  {id:'must',emoji:'📋',title:'MUST / HAVE TO',color:'#ef4444'},
+  {id:'should',emoji:'💡',title:'SHOULD',color:'#10b981'},
+  {id:'may',emoji:'🌤️',title:'MAY / MIGHT',color:'#f59e0b'},
+  {id:'need',emoji:'🌱',title:'NEED',color:'#8b5cf6'},
+  {id:'game1',emoji:'🧩',title:'Игра 1: Matching',color:'#ec4899'},
+  {id:'game2',emoji:'🔍',title:'Игра 2: Выбор',color:'#06b6d4'},
+  {id:'game3',emoji:'✍️',title:'Игра 3: Текст',color:'#84cc16'},
+  {id:'final',emoji:'🏆',title:'Финальный тест',color:'#f97316'}
+];
+
+const quizzes={
+  can:[
+    {s:'I ___ swim very well, but I ___ fly.',o:['can / can\'t','must / mustn\'t','should / shouldn\'t','may / might'],a:'can / can\'t',i:IMG.can,exp:'CAN выражает физическое умение. Мы умеем плавать, но не умеем летать.'},
+    {s:'You ___ park here. Look at the "No Parking" sign!',o:['can\'t','don\'t have to','shouldn\'t','might not'],a:'can\'t',i:IMG.can,exp:'CAN\'T означает запрет или физическую невозможность. Здесь это запрет правил.'},
+    {s:'___ you pass me the salt, please?',o:['Can','Must','Should','Need'],a:'Can',i:IMG.can,exp:'CAN используется для вежливой просьбы о действии, которое человек физически может сделать.'},
+    {s:'He ___ be at home. I just saw him at the cinema.',o:['can\'t','mustn\'t','don\'t have to','shouldn\'t'],a:'can\'t',i:IMG.can,exp:'CAN\'T используется для логического вывода о невозможности (это точно не он).'},
+    {s:'Birds ___ fly, but penguins ___.',o:['can / can\'t','must / mustn\'t','may / might','should / shouldn\'t'],a:'can / can\'t',i:IMG.can,exp:'Речь о природном умении/способности: птицы умеют, пингвины не умеют.'},
+    {s:'I ___ hear you very well. The music is too loud.',o:['can\'t','mustn\'t','don\'t need to','shouldn\'t'],a:'can\'t',i:IMG.can,exp:'CAN\'T выражает отсутствие физической возможности воспринять звук.'},
+    {s:'She ___ speak three languages fluently.',o:['can','must','should','may'],a:'can',i:IMG.can,exp:'CAN обозначает приобретенный навык или способность.'},
+    {s:'We ___ go to the park if it doesn\'t rain.',o:['can','must','have to','should'],a:'can',i:IMG.can,exp:'CAN выражает реальную возможность в будущем при определенном условии.'},
+    {s:'My grandfather is 80, but he ___ still run fast.',o:['can','must','should','may'],a:'can',i:IMG.can,exp:'CAN показывает сохранение физической способности несмотря на возраст.'},
+    {s:'You ___ use your phone during the exam. It\'s against the rules.',o:['can\'t','don\'t have to','shouldn\'t','needn\'t'],a:'can\'t',i:IMG.can,exp:'CAN\'T выражает строгий запрет правилами (аналогично mustn\'t, но часто используется в инструкциях).'}
+  ],
+  must:[
+    {s:'You ___ wear a uniform. It\'s the school rule.',o:['have to','can','may','should'],a:'have to',i:IMG.must,exp:'HAVE TO выражает внешнюю обязанность, навязанную правилами школы.'},
+    {s:'You ___ smoke in the hospital. It\'s strictly forbidden!',o:['mustn\'t','don\'t have to','shouldn\'t','can\'t'],a:'mustn\'t',i:IMG.must,exp:'MUSTN\'T означает строгий запрет! Это не "не обязательно", а "категорически нельзя".'},
+    {s:'I ___ get up early tomorrow. I have a train at 6 AM.',o:['have to','can','may','should'],a:'have to',i:IMG.must,exp:'HAVE TO выражает вынужденную необходимость из-за внешних обстоятельств (расписание).'},
+    {s:'You ___ come if you don\'t want to. It\'s completely optional.',o:['don\'t have to','mustn\'t','can\'t','shouldn\'t'],a:'don\'t have to',i:IMG.must,exp:'DON\'T HAVE TO означает отсутствие необходимости. Ты можешь прийти, а можешь и не приходить.'},
+    {s:'He ___ be very tired. He worked for 12 hours.',o:['must','can','may','should'],a:'must',i:IMG.must,exp:'MUST используется для логического вывода с высокой степенью уверенности (должно быть, он устал).'},
+    {s:'We ___ hurry! The train leaves in 5 minutes.',o:['must','can','may','don\'t have to'],a:'must',i:IMG.must,exp:'MUST выражает настоятельную необходимость или срочность, исходящую от говорящего.'},
+    {s:'She ___ eat nuts. She is allergic to them.',o:['mustn\'t','don\'t have to','shouldn\'t','can\'t'],a:'mustn\'t',i:IMG.must,exp:'MUSTN\'T — строгий запрет из-за опасности для здоровья.'},
+    {s:'You ___ pay for the museum. It\'s free on Sundays.',o:['don\'t have to','mustn\'t','can\'t','shouldn\'t'],a:'don\'t have to',i:IMG.must,exp:'DON\'T HAVE TO = нет необходимости платить, так как вход бесплатный.'},
+    {s:'Students ___ cheat on the test. It\'s unfair.',o:['mustn\'t','don\'t have to','can\'t','shouldn\'t'],a:'mustn\'t',i:IMG.must,exp:'MUSTN\'T выражает моральный или правилный запрет.'},
+    {s:'I ___ call my mom. It\'s her birthday today!',o:['must','have to','can','may'],a:'must',i:IMG.must,exp:'MUST выражает внутреннюю обязанность или сильное желание самого говорящего.'}
+  ],
+  should:[
+    {s:'You look very pale. You ___ see a doctor.',o:['should','must','can','may'],a:'should',i:IMG.should,exp:'SHOULD дает дружеский совет или рекомендацию, основанную на заботе.'},
+    {s:'You ___ eat so much junk food. It\'s unhealthy.',o:['shouldn\'t','mustn\'t','can\'t','don\'t have to'],a:'shouldn\'t',i:IMG.should,exp:'SHOULDN\'T означает, что действие является плохой идеей или вредным, но не является строгим запретом.'},
+    {s:'We ___ be late for the meeting. The boss will be angry.',o:['shouldn\'t','mustn\'t','can\'t','don\'t have to'],a:'shouldn\'t',i:IMG.should,exp:'SHOULDN\'T выражает нежелательность действия из-за негативных последствий.'},
+    {s:'He ___ practice more if he wants to win the competition.',o:['should','must','can','may'],a:'should',i:IMG.should,exp:'SHOULDN\'T дает рекомендацию для достижения цели.'},
+    {s:'You ___ worry. Everything will be fine.',o:['shouldn\'t','mustn\'t','can\'t','don\'t have to'],a:'shouldn\'t',i:IMG.should,exp:'SHOULDN\'T используется для успокоения и совета не делать чего-то (не волноваться).'},
+    {s:'I ___ go to bed early tonight. I have an exam tomorrow.',o:['should','must','can','may'],a:'should',i:IMG.should,exp:'SHOULDN\'T выражает самосовет или признание правильной стратегии действий.'},
+    {s:'They ___ throw trash on the ground. It\'s bad for the environment.',o:['shouldn\'t','mustn\'t','can\'t','don\'t have to'],a:'shouldn\'t',i:IMG.should,exp:'SHOULDN\'T указывает на то, что действие является неправильным с моральной точки зрения.'},
+    {s:'You ___ ask the teacher if you don\'t understand the task.',o:['should','must','can','may'],a:'should',i:IMG.should,exp:'SHOULDN\'T дает разумный совет для решения проблемы.'},
+    {s:'She ___ drive so fast. It\'s dangerous.',o:['shouldn\'t','mustn\'t','can\'t','don\'t have to'],a:'shouldn\'t',i:IMG.should,exp:'SHOULDN\'T предупреждает о потенциальной опасности и советует не делать этого.'},
+    {s:'We ___ help our parents with the housework.',o:['should','must','can','may'],a:'should',i:IMG.should,exp:'SHOULDN\'T выражает моральный долг или правильность действия.'}
+  ],
+  may:[
+    {s:'Take an umbrella. It ___ rain later.',o:['may','must','can','should'],a:'may',i:IMG.may,exp:'MAY выражает вероятность около 50%. Это возможно, но не гарантировано.'},
+    {s:'I\'m not sure, but she ___ come to the party.',o:['might','must','can','should'],a:'might',i:IMG.may,exp:'MIGHT выражает меньшую вероятность (~30%), чем MAY. Сомнение сильнее.'},
+    {s:'___ I come in, Mr. Smith?',o:['May','Must','Need','Should'],a:'May',i:IMG.may,exp:'MAY I...? — это формальная, вежливая просьба о разрешении.'},
+    {s:'He ___ be at home. His car is in the driveway, but the lights are off.',o:['might','must','can','should'],a:'might',i:IMG.may,exp:'MIGHT используется для предположения с низкой степенью уверенности из-за противоречивых признаков.'},
+    {s:'You ___ not like this movie, but I think it\'s great.',o:['may','must','can','should'],a:'may',i:IMG.may,exp:'MAY NOT выражает возможность отрицательного исхода или состояния.'},
+    {s:'We ___ go to the mountains this weekend, but we haven\'t decided yet.',o:['may','must','have to','should'],a:'may',i:IMG.may,exp:'MAY показывает, что план существует, но еще не окончательно утвержден.'},
+    {s:'___ I borrow your pen for a minute?',o:['May','Must','Need','Should'],a:'May',i:IMG.may,exp:'May I...? — классическая вежливая форма просьбы.'},
+    {s:'They ___ win the match, but the other team is much stronger.',o:['might','must','can','should'],a:'might',i:IMG.may,exp:'MIGHT подчеркивает малую вероятность успеха из-за сильного противника.'},
+    {s:'The answer ___ be on page 20. I\'m not completely sure.',o:['might','must','can','should'],a:'might',i:IMG.may,exp:'MIGHT используется, когда говорящий прямо заявляет о своей неуверенности.'},
+    {s:'You ___ leave the room if you have finished the test.',o:['may','must','can','should'],a:'may',i:IMG.may,exp:'MAY дает официальное разрешение на действие.'}
+  ],
+  need:[
+    {s:'You ___ study harder if you want to pass the exam.',o:['need to','can','may','should'],a:'need to',i:IMG.need,exp:'NEED TO выражает объективную необходимость для достижения цели.'},
+    {s:'We ___ hurry. We have plenty of time before the train leaves.',o:['don\'t need to','mustn\'t','can\'t','shouldn\'t'],a:'don\'t need to',i:IMG.need,exp:'DON\'T NEED TO означает отсутствие необходимости. У нас есть время, спешка не нужна.'},
+    {s:'She ___ a new laptop. Her old one is broken.',o:['needs','can','may','should'],a:'needs',i:IMG.need,exp:'NEEDS + существительное выражает потребность в предмете.'},
+    {s:'You ___ wear a tie. It\'s a casual party.',o:['don\'t need to','mustn\'t','can\'t','shouldn\'t'],a:'don\'t need to',i:IMG.need,exp:'DON\'T NEED TO = нет необходимости (это не запрещено, но и не требуется).'},
+    {s:'I ___ some help with this heavy box.',o:['need','can','may','should'],a:'need',i:IMG.need,exp:'NEED + существительное выражает потребность в помощи.'},
+    {s:'He ___ to see a dentist. His tooth hurts.',o:['needs','can','may','should'],a:'needs',i:IMG.need,exp:'NEEDS TO выражает настоятельную необходимость из-за проблемы (боли).'},
+    {s:'We ___ worry about the test. It will be easy.',o:['needn\'t','mustn\'t','can\'t','shouldn\'t'],a:'needn\'t',i:IMG.need,exp:'NEEDN\'T (или don\'t need to) означает, что действие не является необходимым.'},
+    {s:'They ___ to buy tickets in advance. The concert is sold out.',o:['need','can','may','should'],a:'need',i:IMG.need,exp:'NEED TO выражает необходимость, продиктованную внешними условиями (билетов нет).'},
+    {s:'You ___ bring food. We will order pizza.',o:['don\'t need to','mustn\'t','can\'t','shouldn\'t'],a:'don\'t need to',i:IMG.need,exp:'DON\'T NEED TO снимает необходимость действия, так как есть альтернатива.'},
+    {s:'The plants ___ watering. They are very dry.',o:['need','can','may','should'],a:'need',i:IMG.need,exp:'NEED + V-ing (или need to be watered) выражает потребность в действии.'}
+  ]
+};
+
+const matchPairs=[
+  {verb:'CAN',meaning:'Умение / физическая возможность'},
+  {verb:'MUST',meaning:'Строгая обязанность (внутренняя)'},
+  {verb:'HAVE TO',meaning:'Вынужденная необходимость (внешняя)'},
+  {verb:'MUSTN\'T',meaning:'Строгий запрет (категорически нельзя!)'},
+  {verb:'DON\'T HAVE TO',meaning:'Отсутствие необходимости (не обязательно)'},
+  {verb:'SHOULD',meaning:'Совет / рекомендация'},
+  {verb:'MAY',meaning:'Разрешение / вероятность ~50%'},
+  {verb:'MIGHT',meaning:'Малая вероятность ~30%'}
+];
+
+const mcQuestions=[
+  {s:'You ___ be 18 to drive a car. It\'s the law.',o:['must','can','may','should'],a:'must'},
+  {s:'___ I borrow your book for a day?',o:['May','Must','Need','Should'],a:'May'},
+  {s:'He ___ play football when he was 5. Now he\'s 12.',o:['could','must','should','may'],a:'could'},
+  {s:'You look pale. You ___ see a doctor.',o:['should','must','may','can'],a:'should'},
+  {s:'We ___ to hurry. The bus leaves in 5 minutes.',o:['need','can','may','should'],a:'need'},
+  {s:'Take an umbrella. It ___ rain later.',o:['might','must','can','should'],a:'might'},
+  {s:'Students ___ wear uniforms at our school.',o:['have to','can','may','might'],a:'have to'},
+  {s:'She ___ speak French and German. She\'s talented.',o:['can','must','should','may'],a:'can'},
+  {s:'You ___ smoke here. It\'s strictly forbidden.',o:['mustn\'t','don\'t have to','can\'t','shouldn\'t'],a:'mustn\'t'},
+  {s:'I ___ go to the dentist tomorrow. I have an appointment.',o:['have to','can','may','might'],a:'have to'}
+];
+
+const textForGame3=`Tom is a 12-year-old boy. He goes to school every day. He must wear a uniform. Tom can play the guitar very well. He should practice more because he has a concert next week. He might win the first prize. Tom needs to buy new strings for his guitar. He may ask his dad for help.`;
+const tfnsQuestions=[
+  {q:'Tom goes to school every day.',a:'True'},
+  {q:'Tom must wear a uniform.',a:'True'},
+  {q:'Tom can play the piano.',a:'False'},
+  {q:'Tom should practice more.',a:'True'},
+  {q:'Tom will definitely win the first prize.',a:'False'},
+  {q:'Tom needs to buy new strings.',a:'True'},
+  {q:"Tom's mom will help him.",a:'Not Stated'},
+  {q:'Tom might win the first prize.',a:'True'}
+];
+
+function renderTabs(){
+  const c=document.getElementById('tabs');
+  c.innerHTML=topics.map(t=>`<button class="tab-btn ${state.currentTab===t.id?'active':''}" onclick="switchTab('${t.id}')"><span class="emoji">${t.emoji}</span>${t.title}</button>`).join('');
+}
+
+function switchTab(id){
+  playClick();
+  state.currentTab=id;
+  renderTabs();
+  renderContent();
+}
+
+function renderContent(){
+  const c=document.getElementById('content');
+  const tab=topics.find(t=>t.id===state.currentTab);
+  if(!tab)return;
+  let html='';
+  switch(tab.id){
+    case 'home':html=renderHome();break;
+    case 'can':html=renderTopic('can','💪 CAN — Умение и возможность','Мы используем CAN, когда говорим о том, что УМЕЕМ делать, или о физической возможности. CAN\'T означает неумение или запрет.','Subject + CAN + V1<br>Subject + CAN\'T (CANNOT) + V1','✅ I can swim. — Я умею плавать.','✅ Can I help you? — Могу я помочь?','❌ He can\'t fly. — Он не умеет летать.',IMG.can);break;
+    case 'must':html=renderMust();break;
+    case 'should':html=renderShould();break;
+    case 'may':html=renderMay();break;
+    case 'need':html=renderNeed();break;
+    case 'game1':html=renderGame1();break;
+    case 'game2':html=renderGame2();break;
+    case 'game3':html=renderGame3();break;
+    case 'final':html=renderFinal();break;
+  }
+  c.innerHTML=html;
+}
+
+function renderHome(){
+  return `<div class="panel active">
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+      <img src="${IMG.hero}" class="hero-img" alt="hero">
+      <div style="flex:1;min-width:280px">
+        <h2 style="font-size:32px;font-weight:800;color:#1e1b4b;margin:0 0 12px">Привет, друг! 👋</h2>
+        <p style="font-size:20px;color:#4b5563;line-height:1.5">Добро пожаловать в мир <b style="color:#6366f1">Modal Verbs</b>! Они помогают нам говорить о возможностях, обязанностях, советах и вероятностях.</p>
+        <p style="font-size:18px;color:#6b7280;margin-top:12px">👉 Выбирай вкладку слева и начинай путешествие!</p>
+      </div>
+    </div>
+    <div class="score-panel">
+      <h3>📊 Твои результаты</h3>
+      <div class="score-row"><span>K1 — Теория (правила)</span><span id="sk1">0 / ${state.scores.max.k1}</span></div>
+      <div class="score-row"><span>K2 — Квизы по темам</span><span id="sk2">0 / ${state.scores.max.k2}</span></div>
+      <div class="score-row"><span>K3 — Игровые активности</span><span id="sk3">0 / ${state.scores.max.k3}</span></div>
+      <div class="score-row"><span>K4 — Финальный тест</span><span id="sk4">0 / ${state.scores.max.k4}</span></div>
+      <div class="score-total" id="stotal">Итого: 0 / ${state.scores.max.k1+state.scores.max.k2+state.scores.max.k3+state.scores.max.k4}</div>
+    </div>
+  </div>`;
+}
+
+function renderTopic(id,title,desc,formula,ex1,ex2,ex3,img){
+  const q=quizzes[id];
+  const prog=state.quizProgress[id]||{idx:0,score:0,done:false};
+  const cur=q[prog.idx];
+  let quizHtml='';
+  if(!prog.done && cur){
+    quizHtml=`<div class="quiz-card">
+      <img src="${cur.i}" class="quiz-img" alt="q">
+      <div style="font-size:14px;color:#6b7280;text-align:center">Вопрос ${prog.idx+1} из ${q.length}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(prog.idx/q.length)*100}%"></div></div>
+      <div class="quiz-sentence">${cur.s.replace(/___/g,'<span style="color:#6366f1;border-bottom:3px dashed #6366f1;padding:0 10px">___</span>')}</div>
+      <div class="quiz-options" id="qopts">
+        ${cur.o.map((op,i)=>`<button class="quiz-opt" onclick="answerQuiz('${id}',${i},'${op.replace(/'/g,"\\'")}')">${op}</button>`).join('')}
+      </div>
+      <div id="qfeedback"></div>
+    </div>`;
+  } else if(prog.done){
+    quizHtml=`<div class="quiz-card" style="text-align:center">
+      <img src="${IMG.final}" class="hero-img" alt="done">
+      <h3 style="font-size:24px;color:#16a34a;margin:12px 0">🎉 Квиз пройден!</h3>
+      <p style="font-size:20px">Твой результат: <b>${prog.score} / ${q.length}</b></p>
+      <button class="btn btn-primary" onclick="resetQuiz('${id}')" style="margin-top:12px">🔄 Пройти ещё раз</button>
+    </div>`;
+  }
+  return `<div class="panel active">
+    <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+      <img src="${img}" class="side-img" alt="topic">
+      <div style="flex:1;min-width:280px">
+        <h2 style="font-size:28px;font-weight:800;color:#1e1b4b;margin:0 0 8px">${title}</h2>
+        <p style="font-size:18px;color:#4b5563;line-height:1.5">${desc}</p>
+      </div>
+    </div>
+    <div class="formula">📐 ${formula}</div>
+    <div class="example">${ex1}<div class="ru">✨ Пример 1</div></div>
+    <div class="example">${ex2}<div class="ru">✨ Пример 2</div></div>
+    <div class="example neg">${ex3}<div class="ru">✨ Отрицание</div></div>
+    
+    <div class="compare-box">
+      <h4>🔍 Утверждение vs Отрицание</h4>
+      <div class="compare-row">
+        <div class="compare-item"><b>Утверждение</b><div style="font-size:14px;color:#6b7280;margin-top:6px">Выражает наличие способности, обязанности или вероятности.</div></div>
+        <div class="compare-item"><b>Отрицание</b><div style="font-size:14px;color:#6b7280;margin-top:6px">Меняет смысл на противоположный: запрет, отсутствие необходимости или неумение.</div></div>
+      </div>
+    </div>
+
+    <h3 style="font-size:22px;font-weight:800;color:#6366f1;margin:20px 0 12px">🎮 Мини-квиз: выбери правильный вариант по смыслу!</h3>
+    ${quizHtml}
+  </div>`;
+}
+
+function renderMust(){
+  const q=quizzes.must;
+  const prog=state.quizProgress.must||{idx:0,score:0,done:false};
+  const cur=q[prog.idx];
+  let quizHtml='';
+  if(!prog.done && cur){
+    quizHtml=`<div class="quiz-card">
+      <img src="${cur.i}" class="quiz-img" alt="q">
+      <div style="font-size:14px;color:#6b7280;text-align:center">Вопрос ${prog.idx+1} из ${q.length}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(prog.idx/q.length)*100}%"></div></div>
+      <div class="quiz-sentence">${cur.s.replace(/___/g,'<span style="color:#6366f1;border-bottom:3px dashed #6366f1;padding:0 10px">___</span>')}</div>
+      <div class="quiz-options" id="qopts">
+        ${cur.o.map((op,i)=>`<button class="quiz-opt" onclick="answerQuiz('must',${i},'${op.replace(/'/g,"\\'")}')">${op}</button>`).join('')}
+      </div>
+      <div id="qfeedback"></div>
+    </div>`;
+  } else if(prog.done){
+    quizHtml=`<div class="quiz-card" style="text-align:center">
+      <img src="${IMG.final}" class="hero-img" alt="done">
+      <h3 style="font-size:24px;color:#16a34a;margin:12px 0">🎉 Квиз пройден!</h3>
+      <p style="font-size:20px">Твой результат: <b>${prog.score} / ${q.length}</b></p>
+      <button class="btn btn-primary" onclick="resetQuiz('must')" style="margin-top:12px">🔄 Пройти ещё раз</button>
+    </div>`;
+  }
+  return `<div class="panel active">
+    <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+      <img src="${IMG.must}" class="side-img" alt="topic">
+      <div style="flex:1;min-width:280px">
+        <h2 style="font-size:28px;font-weight:800;color:#1e1b4b;margin:0 0 8px">📋 MUST / HAVE TO — Обязанность</h2>
+        <p style="font-size:18px;color:#4b5563;line-height:1.5"><b>MUST</b> — строгое правило или личная уверенность. <b>HAVE TO</b> — вынужденная необходимость из-за обстоятельств.</p>
+      </div>
+    </div>
+    <div class="formula">📐 Утверждение: Subject + MUST / HAVE TO + V1<br>❌ Отрицание: MUSTN'T / DON'T HAVE TO + V1</div>
+    
+    <div class="compare-box" style="background:linear-gradient(135deg,#fee2e2,#fecaca);border-color:#ef4444">
+      <h4 style="color:#991b1b">⚡ MUSTN'T vs DON'T HAVE TO — ВАЖНО!</h4>
+      <div class="compare-row">
+        <div class="compare-item"><b>MUSTN'T</b> = ЗАПРЕЩЕНО!<div style="font-size:14px;color:#6b7280;margin-top:6px">You mustn't smoke here. (Курить нельзя! Это запрещено законом)</div></div>
+        <div class="compare-item"><b>DON'T HAVE TO</b> = НЕ ОБЯЗАТЕЛЬНО<div style="font-size:14px;color:#6b7280;margin-top:6px">You don't have to come. (Можешь не приходить, если не хочешь. Это твой выбор)</div></div>
+      </div>
+    </div>
+
+    <div class="example">✅ You <b>must</b> be quiet. — Ты должен молчать.<div class="ru">✨ Строгое правило</div></div>
+    <div class="example">✅ I <b>have to</b> do my homework. — Мне нужно сделать домашку.<div class="ru">✨ Внешнее требование</div></div>
+    <div class="example neg">❌ You <b>mustn't</b> cheat! — Нельзя списывать!<div class="ru">✨ Строгий запрет</div></div>
+    <div class="example neg">❌ You <b>don't have to</b> wear a tie. — Галстук не обязателен.<div class="ru">✨ Нет необходимости</div></div>
+
+    <h3 style="font-size:22px;font-weight:800;color:#6366f1;margin:20px 0 12px">🎮 Мини-квиз: почувствуй разницу между запретом и отсутствием необходимости!</h3>
+    ${quizHtml}
+  </div>`;
+}
+
+function renderShould(){
+  const q=quizzes.should;
+  const prog=state.quizProgress.should||{idx:0,score:0,done:false};
+  const cur=q[prog.idx];
+  let quizHtml='';
+  if(!prog.done && cur){
+    quizHtml=`<div class="quiz-card">
+      <img src="${cur.i}" class="quiz-img" alt="q">
+      <div style="font-size:14px;color:#6b7280;text-align:center">Вопрос ${prog.idx+1} из ${q.length}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(prog.idx/q.length)*100}%"></div></div>
+      <div class="quiz-sentence">${cur.s.replace(/___/g,'<span style="color:#6366f1;border-bottom:3px dashed #6366f1;padding:0 10px">___</span>')}</div>
+      <div class="quiz-options" id="qopts">
+        ${cur.o.map((op,i)=>`<button class="quiz-opt" onclick="answerQuiz('should',${i},'${op.replace(/'/g,"\\'")}')">${op}</button>`).join('')}
+      </div>
+      <div id="qfeedback"></div>
+    </div>`;
+  } else if(prog.done){
+    quizHtml=`<div class="quiz-card" style="text-align:center">
+      <img src="${IMG.final}" class="hero-img" alt="done">
+      <h3 style="font-size:24px;color:#16a34a;margin:12px 0">🎉 Квиз пройден!</h3>
+      <p style="font-size:20px">Твой результат: <b>${prog.score} / ${q.length}</b></p>
+      <button class="btn btn-primary" onclick="resetQuiz('should')" style="margin-top:12px">🔄 Пройти ещё раз</button>
+    </div>`;
+  }
+  return `<div class="panel active">
+    <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+      <img src="${IMG.should}" class="side-img" alt="topic">
+      <div style="flex:1;min-width:280px">
+        <h2 style="font-size:28px;font-weight:800;color:#1e1b4b;margin:0 0 8px">💡 SHOULD — Совет</h2>
+        <p style="font-size:18px;color:#4b5563;line-height:1.5">Используем <b>SHOULD</b>, когда даём СОВЕТ или рекомендацию. Это не приказ, а дружеский совет! <b>SHOULDN'T</b> — когда что-то делать не стоит.</p>
+      </div>
+    </div>
+    <div class="formula">📐 Утверждение: Subject + SHOULD + V1<br>❌ Отрицание: Subject + SHOULDN'T (SHOULD NOT) + V1</div>
+    
+    <div class="compare-box" style="background:linear-gradient(135deg,#dcfce7,#bbf7d0);border-color:#10b981">
+      <h4 style="color:#166534">💚 SHOULD vs SHOULDN'T</h4>
+      <div class="compare-row">
+        <div class="compare-item"><b>SHOULD</b> = стоит сделать (хорошая идея)<div style="font-size:14px;color:#6b7280;margin-top:6px">You should sleep more. (Тебе стоит поспать — это полезно)</div></div>
+        <div class="compare-item"><b>SHOULDN'T</b> = не стоит делать (плохая идея)<div style="font-size:14px;color:#6b7280;margin-top:6px">You shouldn't eat too much sugar. (Не стоит есть много сахара)</div></div>
+      </div>
+    </div>
+
+    <div class="example">✅ You <b>should</b> study more. — Тебе стоит учиться больше.<div class="ru">✨ Дружеский совет</div></div>
+    <div class="example">✅ He <b>should</b> see a doctor. — Ему следует пойти к врачу.<div class="ru">✨ Рекомендация</div></div>
+    <div class="example neg">❌ You <b>shouldn't</b> watch TV all day. — Не стоит смотреть ТВ весь день.<div class="ru">✨ Плохая идея</div></div>
+
+    <h3 style="font-size:22px;font-weight:800;color:#6366f1;margin:20px 0 12px">🎮 Мини-квиз: хороший или плохой совет?</h3>
+    ${quizHtml}
+  </div>`;
+}
+
+function renderMay(){
+  const q=quizzes.may;
+  const prog=state.quizProgress.may||{idx:0,score:0,done:false};
+  const cur=q[prog.idx];
+  let quizHtml='';
+  if(!prog.done && cur){
+    quizHtml=`<div class="quiz-card">
+      <img src="${cur.i}" class="quiz-img" alt="q">
+      <div style="font-size:14px;color:#6b7280;text-align:center">Вопрос ${prog.idx+1} из ${q.length}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(prog.idx/q.length)*100}%"></div></div>
+      <div class="quiz-sentence">${cur.s.replace(/___/g,'<span style="color:#6366f1;border-bottom:3px dashed #6366f1;padding:0 10px">___</span>')}</div>
+      <div class="quiz-options" id="qopts">
+        ${cur.o.map((op,i)=>`<button class="quiz-opt" onclick="answerQuiz('may',${i},'${op.replace(/'/g,"\\'")}')">${op}</button>`).join('')}
+      </div>
+      <div id="qfeedback"></div>
+    </div>`;
+  } else if(prog.done){
+    quizHtml=`<div class="quiz-card" style="text-align:center">
+      <img src="${IMG.final}" class="hero-img" alt="done">
+      <h3 style="font-size:24px;color:#16a34a;margin:12px 0">🎉 Квиз пройден!</h3>
+      <p style="font-size:20px">Твой результат: <b>${prog.score} / ${q.length}</b></p>
+      <button class="btn btn-primary" onclick="resetQuiz('may')" style="margin-top:12px">🔄 Пройти ещё раз</button>
+    </div>`;
+  }
+  return `<div class="panel active">
+    <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+      <img src="${IMG.may}" class="side-img" alt="topic">
+      <div style="flex:1;min-width:280px">
+        <h2 style="font-size:28px;font-weight:800;color:#1e1b4b;margin:0 0 8px">🌤️ MAY / MIGHT — Вероятность и разрешение</h2>
+        <p style="font-size:18px;color:#4b5563;line-height:1.5"><b>MAY</b> — формальное разрешение или вероятность около 50%. <b>MIGHT</b> — малая вероятность, около 30%.</p>
+      </div>
+    </div>
+    <div class="formula">📐 Утверждение: Subject + MAY / MIGHT + V1<br>❌ Отрицание: Subject + MAY NOT / MIGHT NOT + V1</div>
+    
+    <div class="compare-box" style="background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#f59e0b">
+      <h4 style="color:#92400e">🌤️ MAY vs MIGHT — шкала вероятности</h4>
+      <div class="compare-row">
+        <div class="compare-item"><b>MAY</b> = ~50% (возможно)<div style="font-size:14px;color:#6b7280;margin-top:6px">It may rain. (Возможно, пойдёт дождь — шансы 50/50)</div></div>
+        <div class="compare-item"><b>MIGHT</b> = ~30% (маловероятно)<div style="font-size:14px;color:#6b7280;margin-top:6px">It might rain. (Может, и пойдёт, но вряд ли)</div></div>
+      </div>
+    </div>
+
+    <div class="example">✅ It <b>may</b> rain tomorrow. — Завтра может пойти дождь.<div class="ru">✨ Вероятность ~50%</div></div>
+    <div class="example">✅ She <b>might</b> come later. — Она, возможно, придёт позже.<div class="ru">✨ Малая вероятность ~30%</div></div>
+    <div class="example neg">❌ He <b>might not</b> come. — Он, возможно, не придёт.<div class="ru">✨ Малая вероятность того, что придёт</div></div>
+
+    <h3 style="font-size:22px;font-weight:800;color:#6366f1;margin:20px 0 12px">🎮 Мини-квиз: оцени вероятность!</h3>
+    ${quizHtml}
+  </div>`;
+}
+
+function renderNeed(){
+  const q=quizzes.need;
+  const prog=state.quizProgress.need||{idx:0,score:0,done:false};
+  const cur=q[prog.idx];
+  let quizHtml='';
+  if(!prog.done && cur){
+    quizHtml=`<div class="quiz-card">
+      <img src="${cur.i}" class="quiz-img" alt="q">
+      <div style="font-size:14px;color:#6b7280;text-align:center">Вопрос ${prog.idx+1} из ${q.length}</div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(prog.idx/q.length)*100}%"></div></div>
+      <div class="quiz-sentence">${cur.s.replace(/___/g,'<span style="color:#6366f1;border-bottom:3px dashed #6366f1;padding:0 10px">___</span>')}</div>
+      <div class="quiz-options" id="qopts">
+        ${cur.o.map((op,i)=>`<button class="quiz-opt" onclick="answerQuiz('need',${i},'${op.replace(/'/g,"\\'")}')">${op}</button>`).join('')}
+      </div>
+      <div id="qfeedback"></div>
+    </div>`;
+  } else if(prog.done){
+    quizHtml=`<div class="quiz-card" style="text-align:center">
+      <img src="${IMG.final}" class="hero-img" alt="done">
+      <h3 style="font-size:24px;color:#16a34a;margin:12px 0">🎉 Квиз пройден!</h3>
+      <p style="font-size:20px">Твой результат: <b>${prog.score} / ${q.length}</b></p>
+      <button class="btn btn-primary" onclick="resetQuiz('need')" style="margin-top:12px">🔄 Пройти ещё раз</button>
+    </div>`;
+  }
+  return `<div class="panel active">
+    <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+      <img src="${IMG.need}" class="side-img" alt="topic">
+      <div style="flex:1;min-width:280px">
+        <h2 style="font-size:28px;font-weight:800;color:#1e1b4b;margin:0 0 8px">🌱 NEED — Необходимость</h2>
+        <p style="font-size:18px;color:#4b5563;line-height:1.5"><b>NEED</b> показывает, что что-то НУЖНО или НЕОБХОДИМО. Часто используется с <b>TO</b>. В отрицании — <b>don't need to</b> или <b>needn't</b>.</p>
+      </div>
+    </div>
+    <div class="formula">📐 Утверждение: Subject + NEED(S) + TO + V1<br>❌ Отрицание: Subject + DON'T NEED TO / NEEDN'T + V1</div>
+    
+    <div class="compare-box" style="background:linear-gradient(135deg,#f3e8ff,#e9d5ff);border-color:#8b5cf6">
+      <h4 style="color:#6b21a8">🌱 NEED TO vs DON'T NEED TO</h4>
+      <div class="compare-row">
+        <div class="compare-item"><b>NEED TO</b> = нужно, необходимо<div style="font-size:14px;color:#6b7280;margin-top:6px">I need to study. (Мне нужно учиться — это важно)</div></div>
+        <div class="compare-item"><b>DON'T NEED TO</b> = не нужно, нет необходимости<div style="font-size:14px;color:#6b7280;margin-top:6px">I don't need to hurry. (Мне не нужно спешить — время есть)</div></div>
+      </div>
+    </div>
+
+    <div class="example">✅ You <b>need to</b> study. — Тебе нужно учиться.<div class="ru">✨ Необходимость</div></div>
+    <div class="example">✅ She <b>needs</b> help. — Ей нужна помощь.<div class="ru">✨ Потребность (без TO, если существительное)</div></div>
+    <div class="example neg">❌ You <b>don't need to</b> go. — Тебе не нужно идти.<div class="ru">✨ Нет необходимости</div></div>
+
+    <h3 style="font-size:22px;font-weight:800;color:#6366f1;margin:20px 0 12px">🎮 Мини-квиз: нужно или не нужно?</h3>
+    ${quizHtml}
+  </div>`;
+}
+
+function answerQuiz(topicId,optIdx,answer){
+  const q=quizzes[topicId];
+  const prog=state.quizProgress[topicId]||{idx:0,score:0,done:false};
+  const cur=q[prog.idx];
+  const btns=document.querySelectorAll('#qopts .quiz-opt');
+  btns.forEach(b=>b.disabled=true);
+  if(answer===cur.a){
+    btns[optIdx].classList.add('correct');
+    prog.score++;
+    state.scores.k2++;
+    playOk();
+    document.getElementById('qfeedback').innerHTML=`<div class="explanation-box">✅ Правильно! ${cur.exp}</div>`;
+  } else {
+    btns[optIdx].classList.add('wrong');
+    const correctIdx=cur.o.indexOf(cur.a);
+    btns[correctIdx].classList.add('correct');
+    playWrong();
+    document.getElementById('qfeedback').innerHTML=`<div class="explanation-box error">❌ Ой! Правильный ответ: <b>${cur.a}</b>.<br>${cur.exp}</div>`;
+  }
+  prog.idx++;
+  state.quizProgress[topicId]=prog;
+  updateScores();
+  setTimeout(()=>{
+    if(prog.idx>=q.length){prog.done=true;state.quizProgress[topicId]=prog;playWin();launchConfetti()}
+    renderContent();
+  },2500);
+}
+
+function resetQuiz(id){state.quizProgress[id]={idx:0,score:0,done:false};renderContent()}
+
+// ====== GAMES ======
+let matchState={selected:null,matched:0};
+function renderGame1(){
+  const verbs=matchPairs.map(p=>p.verb);
+  const meanings=matchPairs.map(p=>p.meaning);
+  const shuffledM=[...meanings].sort(()=>Math.random()-.5);
+  return `<div class="panel active">
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+      <img src="${IMG.game1}" class="side-img" alt="g1">
+      <div style="flex:1;min-width:280px">
+        <h2 style="font-size:28px;font-weight:800;color:#1e1b4b;margin:0 0 8px">🧩 Игра 1: Соедини пары</h2>
+        <p style="font-size:18px;color:#4b5563">Нажми на глагол, потом на его значение. Собери все 8 пар!</p>
+      </div>
+    </div>
+    <div class="game-grid">
+      <div>
+        <h4 style="font-size:18px;font-weight:700;color:#6366f1;margin:0 0 10px">Глаголы</h4>
+        ${verbs.map(v=>`<div class="match-item" data-type="v" data-val="${v}" onclick="matchClick(this)">${v}</div>`).join('')}
+      </div>
+      <div>
+        <h4 style="font-size:18px;font-weight:700;color:#ec4899;margin:0 0 10px">Значения</h4>
+        ${shuffledM.map(m=>`<div class="match-item" data-type="m" data-val="${m}" onclick="matchClick(this)">${m}</div>`).join('')}
+      </div>
+    </div>
+    <div id="g1feedback"></div>
+  </div>`;
+}
+
+function matchClick(el){
+  if(el.classList.contains('matched'))return;
+  playClick();
+  if(!matchState.selected){
+    document.querySelectorAll('.match-item').forEach(i=>i.classList.remove('selected'));
+    el.classList.add('selected');
+    matchState.selected=el;
+  } else {
+    if(matchState.selected===el){el.classList.remove('selected');matchState.selected=null;return}
+    const s=matchState.selected;
+    const sType=s.dataset.type,sVal=s.dataset.val;
+    const eType=el.dataset.type,eVal=el.dataset.val;
+    if(sType===eType){s.classList.remove('selected');el.classList.add('selected');matchState.selected=el;return}
+    const pair=matchPairs.find(p=>(sType==='v'?p.verb:p.meaning)===(sType==='v'?sVal:eVal));
+    const otherVal=sType==='v'?eVal:sVal;
+    const correct=(sType==='v'&&pair.meaning===otherVal)||(sType==='m'&&pair.verb===otherVal);
+    if(correct){
+      s.classList.remove('selected');s.classList.add('matched');el.classList.add('matched');
+      matchState.matched++;matchState.selected=null;playOk();
+      if(matchState.matched===matchPairs.length){
+        state.scores.k3+=10;state.games.matchDone=true;updateScores();
+        document.getElementById('g1feedback').innerHTML='<div class="feedback ok">🎉 Все пары собраны! +10 баллов</div>';
+        playWin();launchConfetti();
+      }
+    } else {
+      s.classList.remove('selected');playWrong();
+      document.getElementById('g1feedback').innerHTML='<div class="feedback err">❌ Не та пара! Попробуй ещё.</div>';
+      setTimeout(()=>document.getElementById('g1feedback').innerHTML='',1500);
+      matchState.selected=null;
+    }
+  }
+}
+
+let mcState={idx:0,score:0};
+function renderGame2(){
+  const cur=mcQuestions[mcState.idx];
+  if(!cur){
+    return `<div class="panel active"><div class="quiz-card" style="text-align:center">
+      <img src="${IMG.game2}" class="hero-img" alt="g2">
+      <h3 style="font-size:24px;color:#16a34a">🎉 Игра 2 пройдена!</h3>
+      <p style="font-size:20px">Результат: <b>${mcState.score} / ${mcQuestions.length}</b></p>
+      <button class="btn btn-primary" onclick="mcState={idx:0,score:0};state.games.mcDone=false;renderContent()" style="margin-top:12px">🔄 Ещё раз</button>
+    </div></div>`;
+  }
+  return `<div class="panel active">
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+      <img src="${IMG.game2}" class="side-img" alt="g2">
+      <div style="flex:1;min-width:280px">
+        <h2 style="font-size:28px;font-weight:800;color:#1e1b4b;margin:0 0 8px">🔍 Игра 2: Выбери ответ</h2>
+        <p style="font-size:18px;color:#4b5563">Вопрос ${mcState.idx+1} из ${mcQuestions.length}</p>
+      </div>
+    </div>
+    <div class="quiz-card">
+      <div class="progress-bar"><div class="progress-fill" style="width:${(mcState.idx/mcQuestions.length)*100}%"></div></div>
+      <div class="quiz-sentence">${cur.s.replace(/___/g,'<span style="color:#6366f1;border-bottom:3px dashed #6366f1;padding:0 10px">___</span>')}</div>
+      <div class="quiz-options" id="mcopts">
+        ${cur.o.map((op,i)=>`<button class="quiz-opt" onclick="mcAnswer(${i},'${op}')">${op}</button>`).join('')}
+      </div>
+      <div id="mcfeedback"></div>
+    </div>
+  </div>`;
+}
+
+function mcAnswer(idx,answer){
+  const cur=mcQuestions[mcState.idx];
+  const btns=document.querySelectorAll('#mcopts .quiz-opt');
+  btns.forEach(b=>b.disabled=true);
+  if(answer===cur.a){
+    btns[idx].classList.add('correct');playOk();mcState.score++;state.scores.k3+=3;
+    document.getElementById('mcfeedback').innerHTML='<div class="feedback ok">✅ Верно!</div>';
+  } else {
+    btns[idx].classList.add('wrong');
+    const ci=cur.o.indexOf(cur.a);btns[ci].classList.add('correct');
+    playWrong();
+    document.getElementById('mcfeedback').innerHTML=`<div class="feedback err">❌ Правильно: <b>${cur.a}</b></div>`;
+  }
+  mcState.idx++;updateScores();
+  setTimeout(()=>renderContent(),1500);
+}
+
+let g3State={tfIdx:0,tfScore:0,writeDone:false,writeText:''};
+function renderGame3(){
+  return `<div class="panel active">
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+      <img src="${IMG.game3}" class="side-img" alt="g3">
+      <div style="flex:1;min-width:280px">
+        <h2 style="font-size:28px;font-weight:800;color:#1e1b4b;margin:0 0 8px">✍️ Игра 3: Работа с текстом</h2>
+      </div>
+    </div>
+    <div class="card">
+      <h4 style="font-size:20px;font-weight:700;color:#6366f1;margin:0 0 10px">📖 Прочитай текст:</h4>
+      <p style="font-size:18px;line-height:1.6;color:#1f2937">${textForGame3}</p>
+    </div>
+    <div class="card">
+      <h4 style="font-size:20px;font-weight:700;color:#6366f1;margin:0 0 10px">✏️ Напиши 3 предложения о Tom, используя разные модальные глаголы:</h4>
+      <textarea class="text-area" id="writeArea" placeholder="Например: Tom can play the guitar...">${g3State.writeText||''}</textarea>
+      <button class="btn btn-primary" onclick="checkWrite()" style="margin-top:12px">✅ Проверить</button>
+      <div id="writeFeedback"></div>
+    </div>
+    <div class="card">
+      <h4 style="font-size:20px;font-weight:700;color:#6366f1;margin:0 0 10px">🔎 True / False / Not Stated</h4>
+      <p style="font-size:16px;color:#6b7280">Вопрос ${g3State.tfIdx+1} из ${tfnsQuestions.length}</p>
+      <div class="progress-bar"><div class="progress-fill" style="width:${(g3State.tfIdx/tfnsQuestions.length)*100}%"></div></div>
+      <div class="quiz-sentence" style="font-size:20px">${tfnsQuestions[g3State.tfIdx]?.q||''}</div>
+      <div class="quiz-options">
+        <button class="quiz-opt" onclick="tfAnswer('True')">✅ True</button>
+        <button class="quiz-opt" onclick="tfAnswer('False')">❌ False</button>
+        <button class="quiz-opt" onclick="tfAnswer('Not Stated')">⚠️ Not Stated</button>
+      </div>
+      <div id="tfFeedback"></div>
+    </div>
+  </div>`;
+}
+
+function checkWrite(){
+  const txt=document.getElementById('writeArea').value.trim();
+  const modals=['can','could','must','have to','has to','should','may','might','need','needs'];
+  const found=modals.filter(m=>txt.toLowerCase().includes(m));
+  if(txt.length<20){
+    document.getElementById('writeFeedback').innerHTML='<div class="feedback warn">⚠️ Напиши побольше! Минимум 20 символов.</div>';playWrong();return;
+  }
+  if(found.length<2){
+    document.getElementById('writeFeedback').innerHTML=`<div class="feedback warn">⚠️ Используй хотя бы 2 модальных глагола. Найдено: ${found.join(', ')||'none'}</div>`;playWrong();return;
+  }
+  g3State.writeText=txt;g3State.writeDone=true;state.scores.k3+=10;state.games.writeDone=true;updateScores();
+  document.getElementById('writeFeedback').innerHTML=`<div class="feedback ok">✅ Отлично! Найдены глаголы: <b>${found.join(', ')}</b>. +10 баллов!</div>`;
+  playOk();
+}
+
+function tfAnswer(ans){
+  const cur=tfnsQuestions[g3State.tfIdx];
+  const btns=document.querySelectorAll('.quiz-options .quiz-opt');
+  btns.forEach(b=>b.disabled=true);
+  if(ans===cur.a){
+    playOk();g3State.tfScore++;state.scores.k3+=2;
+    document.getElementById('tfFeedback').innerHTML='<div class="feedback ok">✅ Правильно!</div>';
+  } else {
+    playWrong();
+    document.getElementById('tfFeedback').innerHTML=`<div class="feedback err">❌ Правильный ответ: <b>${cur.a}</b></div>`;
+  }
+  g3State.tfIdx++;updateScores();
+  setTimeout(()=>{if(g3State.tfIdx>=tfnsQuestions.length){state.games.tfDone=true;playWin();launchConfetti()}renderContent()},1500);
+}
+
+let finalState={idx:0,score:0};
+const finalQuestions=[
+  {s:'You ___ be quiet in the library. It\'s a rule.',o:['must','can','may','should'],a:'must'},
+  {s:'She ___ play the piano beautifully. She\'s talented.',o:['can','must','should','may'],a:'can'},
+  {s:'You look tired. You ___ rest.',o:['should','must','can','may'],a:'should'},
+  {s:'Take an umbrella. It ___ rain later.',o:['may','must','can','should'],a:'may'},
+  {s:'I ___ to finish my homework before dinner.',o:['need','can','may','should'],a:'need'},
+  {s:'He ___ wear a uniform. It\'s the school rule.',o:['has to','can','may','might'],a:'has to'},
+  {s:'___ I open the window? It\'s hot.',o:['May','Must','Need','Should'],a:'May'},
+  {s:'They ___ come, but I doubt it.',o:['might','must','can','should'],a:'might'},
+  {s:'You ___ smoke here. It\'s forbidden!',o:['mustn\'t','don\'t have to','shouldn\'t','can'],a:'mustn\'t'},
+  {s:'We ___ help our friends when they need us.',o:['should','must','can','may'],a:'should'}
+];
+function renderFinal(){
+  const cur=finalQuestions[finalState.idx];
+  if(!cur){
+    return `<div class="panel active"><div class="quiz-card" style="text-align:center">
+      <img src="${IMG.final}" class="hero-img" alt="final">
+      <h3 style="font-size:28px;color:#16a34a">🏆 Финальный тест пройден!</h3>
+      <p style="font-size:22px">Результат: <b>${finalState.score} / ${finalQuestions.length}</b></p>
+      <button class="btn btn-primary" onclick="finalState={idx:0,score:0};state.games.finalDone=false;renderContent()" style="margin-top:12px">🔄 Пройти ещё раз</button>
+    </div></div>`;
+  }
+  return `<div class="panel active">
+    <div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+      <img src="${IMG.final}" class="side-img" alt="final">
+      <div style="flex:1;min-width:280px">
+        <h2 style="font-size:28px;font-weight:800;color:#1e1b4b;margin:0 0 8px">🏆 Финальный тест</h2>
+        <p style="font-size:18px;color:#4b5563">Вопрос ${finalState.idx+1} из ${finalQuestions.length}</p>
+      </div>
+    </div>
+    <div class="quiz-card">
+      <div class="progress-bar"><div class="progress-fill" style="width:${(finalState.idx/finalQuestions.length)*100}%"></div></div>
+      <div class="quiz-sentence">${cur.s.replace(/___/g,'<span style="color:#6366f1;border-bottom:3px dashed #6366f1;padding:0 10px">___</span>')}</div>
+      <div class="quiz-options" id="finopts">
+        ${cur.o.map((op,i)=>`<button class="quiz-opt" onclick="finalAnswer(${i},'${op}')">${op}</button>`).join('')}
+      </div>
+      <div id="finfeedback"></div>
+    </div>
+  </div>`;
+}
+
+function finalAnswer(idx,answer){
+  const cur=finalQuestions[finalState.idx];
+  const btns=document.querySelectorAll('#finopts .quiz-opt');
+  btns.forEach(b=>b.disabled=true);
+  if(answer===cur.a){
+    btns[idx].classList.add('correct');playOk();finalState.score++;state.scores.k4+=2;
+    document.getElementById('finfeedback').innerHTML='<div class="feedback ok">✅ Верно!</div>';
+  } else {
+    btns[idx].classList.add('wrong');
+    const ci=cur.o.indexOf(cur.a);btns[ci].classList.add('correct');
+    playWrong();
+    document.getElementById('finfeedback').innerHTML=`<div class="feedback err">❌ Правильно: <b>${cur.a}</b></div>`;
+  }
+  finalState.idx++;updateScores();
+  setTimeout(()=>{if(finalState.idx>=finalQuestions.length){state.games.finalDone=true;playWin();launchConfetti()}renderContent()},1500);
+}
+
+function updateScores(){
+  const el=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};
+  el('sk1',`${state.scores.k1} / ${state.scores.max.k1}`);
+  el('sk2',`${state.scores.k2} / ${state.scores.max.k2}`);
+  el('sk3',`${state.scores.k3} / ${state.scores.max.k3}`);
+  el('sk4',`${state.scores.k4} / ${state.scores.max.k4}`);
+  const total=state.scores.k1+state.scores.k2+state.scores.k3+state.scores.k4;
+  const maxT=state.scores.max.k1+state.scores.max.k2+state.scores.max.k3+state.scores.max.k4;
+  el('stotal',`Итого: ${total} / ${maxT}`);
+}
+
+function launchConfetti(){
+  const colors=['#6366f1','#ec4899','#f59e0b','#10b981','#3b82f6'];
+  for(let i=0;i<40;i++){
+    const p=document.createElement('div');
+    p.className='confetti-piece';
+    p.style.left=Math.random()*100+'vw';
+    p.style.background=colors[Math.floor(Math.random()*colors.length)];
+    p.style.animationDuration=(2+Math.random()*2)+'s';
+    p.style.animationDelay=(Math.random()*.5)+'s';
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),4500);
+  }
+}
+
+renderTabs();
+renderContent();
+updateScores();
+</script>
+</body>
+</html>
+
